@@ -1,0 +1,1125 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>APEX MED | Mobile Foot Monitoring</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#f2f5fa;color:#17243a}
+header{background:linear-gradient(120deg,#102c50,#176b87);color:white;padding:22px 5%}
+header h1{margin:0;font-size:28px}
+header p{margin:7px 0 0;color:#d7e9f5}
+.container{max-width:1400px;margin:auto;padding:22px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.card{background:white;border-radius:14px;padding:20px;margin-bottom:20px;box-shadow:0 4px 18px #18334b12}
+.card h2{margin:0 0 16px;color:#163b5d;font-size:19px}
+input,button{padding:11px 13px;border-radius:8px;border:1px solid #d2dce8;font-size:14px}
+input{width:100%;margin:7px 0 12px}
+button{cursor:pointer;border:0;background:#176b87;color:white;font-weight:bold;margin:4px 3px 4px 0}
+button.secondary{background:#64748b}
+button.baseline-btn{background:#167b56}
+button.measure-btn{background:#176baf}
+button:disabled{opacity:.45;cursor:not-allowed}
+.status{padding:12px;border-radius:8px;background:#edf4fa;margin-top:10px;font-size:14px}
+.good{background:#e5f6ec;color:#176b3a}
+.warning{background:#fff2df;color:#925500}
+.error{background:#fde8e8;color:#a32121}
+.alert-green{background:#e5f6ec;color:#176b3a;font-weight:700;border-radius:7px;padding:8px 10px;display:inline-block}
+.alert-orange{background:#fff2df;color:#925500;font-weight:700;border-radius:7px;padding:8px 10px;display:inline-block}
+.alert-red{background:#fde8e8;color:#a32121;font-weight:700;border-radius:7px;padding:8px 10px;display:inline-block}
+.alert-neutral{background:#edf1f5;color:#52657b;font-weight:700;border-radius:7px;padding:8px 10px;display:inline-block}
+.notice{font-size:12px;line-height:1.6;color:#68788c}
+.sensor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.sensor{border:1px solid #e0e7ef;border-radius:10px;padding:14px;background:#fbfdff;border-left:5px solid}
+.blue{border-left-color:#2385dc}
+.green{border-left-color:#24a36a}
+.orange{border-left-color:#ed9637}
+.purple{border-left-color:#9061d5}
+.red{border-left-color:#e04e55}
+.sensor small{color:#64748b}
+.value{font-size:25px;font-weight:bold;margin-top:8px}
+.unit{font-size:12px;color:#64748b}
+
+/* Foot photograph */
+.foot-layout{display:grid;grid-template-columns:minmax(250px,1fr) minmax(190px,.7fr);gap:20px;align-items:center}
+.real-foot{position:relative;width:100%;max-width:470px;margin:auto;aspect-ratio:1170/1497;overflow:hidden;border:3px solid #64748b;border-radius:14px;background:#dce6ef;box-shadow:0 6px 20px #17243a20}
+.foot-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#dce6ef}
+.foot-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.pressure-region{stroke:#ffffff;stroke-width:12;stroke-linejoin:round;paint-order:stroke fill}
+.temp-marker{fill:#ff3b8d;stroke:#ffffff;stroke-width:24;filter:drop-shadow(0 0 0.5rem #17243a)}
+.region-label{font-size:43px;font-weight:bold;fill:white;stroke:#26364a;stroke-width:2;paint-order:stroke;text-anchor:middle}
+.temp-label{font-size:34px;font-weight:bold;fill:#ffffff;text-anchor:middle;stroke:#17243a;stroke-width:7;paint-order:stroke}
+.blinking{animation:regionBlink .65s infinite}
+@keyframes regionBlink{0%,100%{opacity:1;filter:brightness(1)}50%{opacity:.2;filter:brightness(1.8)}}
+
+.legend-item{display:flex;gap:10px;align-items:center;margin:14px 0;font-size:14px}
+.dot{width:15px;height:15px;border-radius:4px;flex-shrink:0}
+.legend-item small{display:block;color:#718096;margin-top:3px}
+.progress{height:11px;background:#e4eaf1;border-radius:20px;overflow:hidden;margin-top:14px}
+#progressBar{height:100%;width:0;background:#1a9b80;transition:width .3s}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:11px 8px;border-bottom:1px solid #e6ebf1;text-align:left}
+th{background:#f5f8fb;color:#40546c}
+.comparison-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.comparison-item{border:1px solid #dfe7ef;border-radius:10px;padding:13px;background:#fbfdff;line-height:1.5}
+.comparison-item strong{display:block;color:#173d5d;margin-bottom:5px}
+.comparison-item .meaning{font-weight:bold;margin-top:6px}
+canvas{width:100%;height:220px}
+.mode-panel{padding:15px;border-radius:10px;background:#f4f8fc;margin:12px 0}
+.mode-panel h3{margin:0 0 8px}
+@media(max-width:800px){
+ body{font-size:16px;background:#f3f6fa;padding-bottom:env(safe-area-inset-bottom)}
+ header{padding:18px 16px}
+ header h1{font-size:25px}
+ header p{font-size:14px;line-height:1.45}
+ .container{padding:10px;max-width:100%}
+ .grid,.foot-layout{grid-template-columns:1fr;gap:10px}
+ .card{padding:15px 13px;margin-bottom:12px;border-radius:13px}
+ .card h2{font-size:18px;line-height:1.3;margin-bottom:13px}
+ .sensor-grid{grid-template-columns:1fr;gap:9px}
+ .sensor{padding:14px}
+ .value{font-size:30px}
+ input,button{font-size:16px;min-height:48px;border-radius:10px}
+ input{padding:12px;margin:7px 0 12px}
+ button{width:100%;margin:5px 0;padding:13px 14px;touch-action:manipulation}
+ button.secondary,button.baseline-btn,button.measure-btn{width:100%}
+ .status{font-size:15px;line-height:1.5;padding:12px}
+ .notice{font-size:13px;line-height:1.55}
+ .real-foot{max-width:330px;width:100%;margin:4px auto 16px}
+ .legend-item{font-size:15px;margin:12px 0}
+ .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+ table{min-width:590px;font-size:13px}
+ th,td{padding:10px 9px}
+ .comparison-summary{grid-template-columns:1fr}
+ .comparison-item{font-size:14px;overflow-wrap:anywhere}
+ canvas{display:block;width:100%;height:190px}
+ .mode-panel{padding:13px}
+ details summary{padding:10px 0}
+}
+@media(min-width:801px) and (max-width:1100px){.container{padding:16px}.grid{gap:12px}}
+
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+</head>
+
+<body>
+
+<header>
+<h1>APEX MED</h1>
+<p>Personalised Diabetic Foot Monitoring System</p>
+</header>
+
+<div class="container">
+
+<!-- PATIENT -->
+<div class="grid">
+<section class="card">
+<h2>Patient Registration</h2>
+<label>Patient ID</label>
+<input id="patientId" placeholder="Example: APEX001">
+<button onclick="registerPatient()">Register Patient</button>
+<button class="secondary" onclick="loadPatient()">Load Existing Patient</button>
+<div id="patientStatus" class="status">No patient selected.</div>
+</section>
+
+<section class="card">
+<h2>ESP32 Wi-Fi Connection</h2>
+<p class="notice">Connect your laptop/phone and ESP32 to the same Wi-Fi network. Enter the ESP32 IP address shown in its Serial Monitor.</p>
+<label>ESP32 IP Address</label>
+<input id="esp32IP" value="10.60.210.217" placeholder="Enter current ESP32 IP address" inputmode="decimal">
+<button onclick="connectESP32()">Connect ESP32</button>
+<button class="secondary" onclick="disconnectESP32()">Disconnect</button>
+<div id="serialStatus" class="status">ESP32 not connected.</div>
+<p class="notice">The dashboard checks for new readings every 0.4 seconds. Actual sensor update speed also depends on ESP32 firmware and Wi-Fi.</p>
+</section>
+</div>
+
+<!-- FOOT -->
+<section class="card">
+<h2>Live Foot Region Monitoring</h2>
+
+<div class="foot-layout">
+
+<div class="real-foot">
+<img class="foot-photo"
+src="https://upload.wikimedia.org/wikipedia/commons/c/c2/Enlarged_image_of_the_sole_of_the_foot.jpg"
+alt="Human foot sole photograph"
+onerror="this.style.display='none';document.getElementById('photoError').style.display='block'">
+
+<div id="photoError" style="display:none;padding:25px;text-align:center">
+Foot photograph could not load. Check your internet connection.
+</div>
+
+<svg class="foot-overlay" viewBox="0 0 1170 1497" preserveAspectRatio="none">
+
+<path id="regionP2" class="pressure-region"
+d="M230 330 C340 275 640 270 770 390 C830 455 800 610 710 660 C590 715 390 680 265 610 C195 565 175 410 230 330Z"
+fill="#24a36a" fill-opacity=".55"/>
+
+<path id="regionP1" class="pressure-region"
+d="M310 1080 C420 1110 620 1110 710 1060 C765 1180 770 1320 690 1400 C600 1470 390 1455 310 1380 C245 1300 260 1170 310 1080Z"
+fill="#2385dc" fill-opacity=".55"/>
+
+<circle id="regionT1" class="temp-marker" cx="585" cy="800" r="48"/>
+
+<g class="region-label">
+<text x="510" y="500">P2</text>
+<text x="510" y="1210">P1</text>
+</g>
+
+<g class="temp-label">
+<text x="585" y="812">T1</text>
+</g>
+</svg>
+</div>
+
+<div>
+<h3>Sensor Regions</h3>
+<div class="legend-item"><span class="dot" style="background:#2385dc"></span><div>Heel Pressure – P1<small>FSR 1</small></div></div>
+<div class="legend-item"><span class="dot" style="background:#24a36a"></span><div>Forefoot Pressure – P2<small>FSR 2</small></div></div>
+<div class="legend-item"><span class="dot" style="background:#ff3b8d;border:2px solid #17243a"></span><div>Foot Temperature – T1<small>DS18B20 contact point (middle of foot)</small></div></div>
+
+<div class="status">
+<strong>Normal colour blinking:</strong> Sudden fluctuation during patient measurement.<br><br>
+<strong>Red blinking:</strong> Saved-baseline change threshold crossed during patient measurement only.
+</div>
+<p class="notice">The coloured overlays are approximate sensor-location areas. Align them with your actual sensor positions before demonstration.</p>
+</div>
+</div>
+</section>
+
+<!-- LIVE READINGS -->
+<section class="card">
+<h2>Individual Live Sensor Readings</h2>
+<div class="sensor-grid">
+<div class="sensor blue"><small>Heel pressure reading (P1)</small><div class="value" id="p1">--</div><span class="unit">Sensor score: 0–4095 (not a pressure unit)</span></div>
+<div class="sensor green"><small>Front of foot pressure reading (P2)</small><div class="value" id="p2">--</div><span class="unit">Sensor score: 0–4095 (not a pressure unit)</span></div>
+<div class="sensor red"><small>Middle of foot temperature (T1)</small><div class="value" id="t1">--</div><span class="unit">°C</span></div>
+</div>
+</section>
+
+<!-- SETTINGS -->
+<section class="card">
+<h2>Live Fluctuation Monitor</h2>
+<div class="table-wrap">
+<table><thead><tr><th>Sensor</th><th>Change from saved baseline</th><th>Status</th></tr></thead>
+<tbody id="fluctuationBody"><tr><td colspan="3">Alerts are shown only during or after Measure Patient. Baseline capture has no change alerts.</td></tr></tbody></table>
+</div>
+<p class="notice">Pressure readings are sensor scores, not measured pressure units. Temperature is shown in °C. The status compares readings with this patient’s saved baseline; it is not a medical diagnosis.</p>
+</section>
+
+<!-- EXPERIMENTAL AI MODELS -->
+<section class="card" id="aiAnalysisCard">
+<h2>Experimental AI Pattern Analysis – 3 Models</h2>
+<div class="comparison-summary">
+  <div class="comparison-item"><strong>1. Isolation Forest</strong><div id="aiModelStatus" class="status">Collecting live samples (0/32).</div><p class="notice">Unsupervised detection of unusual patterns in live P1, P2 and T1 readings.</p><strong>Latest anomaly score</strong><div id="aiScore">Not available yet</div><strong>Output</strong><div id="aiResult">Waiting for enough live readings.</div></div>
+  <div class="comparison-item"><strong>2. Random Forest</strong><div id="rfStatus" class="status">Waiting for a labelled training CSV.</div><p class="notice">Supervised model. Upload a CSV with columns P1,P2,T1,label. Labels must come from properly reviewed data (for example, usual/unusual); do not invent labels.</p><input id="rfCsv" type="file" accept=".csv,text/csv"><button type="button" onclick="trainRandomForestFromCSV()">Train Random Forest</button><div id="rfResult">No trained Random Forest model.</div></div>
+  <div class="comparison-item"><strong>3. LSTM time-series model</strong><div id="lstmStatus" class="status">Waiting for live sequence data and TensorFlow.js.</div><p class="notice">Learns short-term sensor sequences and estimates the next P1, P2 and T1 readings. Requires internet access to load TensorFlow.js.</p><div id="lstmResult">Forecast not available yet.</div></div>
+</div>
+<p class="notice">These are experimental engineering models, not medical diagnostic tools. Isolation Forest flags statistical outliers; Random Forest requires a labelled CSV; LSTM forecasts sensor values. None diagnoses diabetes, neuropathy, infection or ulcers, and none provides a clinical risk score. Validate models with appropriate data and clinical experts before any patient use.</p>
+</section>
+
+<section class="card">
+<h2>Fluctuation and Alert Settings</h2>
+
+<label>Pressure fluctuation threshold (ADC change)</label>
+<input id="pressureFluctuation" type="number" value="30" min="1">
+
+<label>Temperature fluctuation threshold (°C change)</label>
+<input id="temperatureFluctuation" type="number" value="0.3" min="0.1" step="0.1">
+
+<label>Pressure baseline alert change (%)</label>
+<input id="pressureThreshold" type="number" value="25" min="1">
+
+<label>Temperature baseline alert change (°C)</label>
+<input id="temperatureThreshold" type="number" value="2" min="0.1" step="0.1">
+
+<p class="notice">These are configurable prototype demonstration thresholds, not clinical thresholds.</p>
+</section>
+
+<!-- EXPLICIT MODES -->
+<section class="card">
+<h2>Choose Measurement Operation</h2>
+
+<div class="mode-panel">
+<h3>1. Create / Update Baseline</h3>
+<p class="notice">
+Use this option for a new patient or when you intentionally want to establish a new baseline. The three connected sensor averages will be saved separately and will replace the existing baseline if one already exists.
+</p>
+<button class="baseline-btn" id="baselineBtn" onclick="startOperation('baseline')">
+Create Baseline
+</button>
+</div>
+
+<div class="mode-panel">
+<h3>2. Measure Using Existing Baseline</h3>
+<p class="notice">
+Use this option for a returning patient. The saved baseline will be loaded automatically. Current readings will be compared region by region. The saved baseline will NOT be overwritten.
+</p>
+<button class="measure-btn" id="measureBtn" onclick="startOperation('measure')">
+Measure Patient
+</button>
+</div>
+
+<div id="operationStatus" class="status">
+Select Create Baseline or Measure Patient to begin.
+</div>
+
+<div class="progress"><div id="progressBar"></div></div>
+<div id="timerDisplay" class="status">Measurement timer: Not started.</div>
+
+<button class="secondary" id="stopBtn" onclick="stopOperation()" disabled>Stop Measurement</button>
+
+<p class="notice">
+Both operations take 15 seconds: 3 seconds for sensor settling and 12 seconds of recording. Each of the three connected sensors is averaged independently.
+</p>
+</section>
+
+<!-- BASELINE DISPLAY -->
+<section class="card">
+<h2>Saved Patient Baseline</h2>
+<div id="baselineDisplay" class="status">Load a patient to view their baseline.</div>
+</section>
+
+<!-- COMPARISON -->
+<section class="card">
+<h2>Understand Your Changes</h2>
+<p class="notice">This section compares today's readings with this patient's saved personal baseline. We compare each reading with this patient’s own usual reading. A change is only a signal to recheck; it does not diagnose a health problem.</p>
+<div id="comparisonSummary" class="comparison-summary">
+  <div class="comparison-item">Complete a patient measurement to see a simple explanation of the changes.</div>
+</div>
+<details>
+<summary style="cursor:pointer;font-weight:bold;color:#163b5d;margin:10px 0">View detailed readings</summary>
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Foot area</th><th>Your usual reading</th><th>Reading now</th><th>Difference</th><th>What it means</th></tr>
+</thead>
+<tbody id="comparisonBody">
+<tr><td colspan="5">No comparison available.</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+</section>
+
+<!-- GRAPHS -->
+<section class="card">
+<h2>Pressure Readings Graph</h2>
+<canvas id="pressureChart" width="850" height="240"></canvas>
+</section>
+
+<section class="card">
+<h2>Temperature Readings Graph</h2>
+<canvas id="temperatureChart" width="850" height="240"></canvas>
+</section>
+
+<!-- HISTORY -->
+<section class="card">
+<h2>Patient Measurement History</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Date</th><th>Operation</th><th>P1</th><th>P2</th><th>T1</th></tr></thead>
+<tbody id="historyBody"><tr><td colspan="5">No history available.</td></tr></tbody>
+</table>
+</div>
+<button onclick="exportCSV()">Export CSV</button>
+<button class="secondary" onclick="exportBackup()">Backup Data</button>
+<label>Import JSON backup</label>
+<input type="file" accept=".json" onchange="importBackup(event)">
+</section>
+
+<p class="notice">
+<strong>Medical disclaimer:</strong> APEX MED is an educational prototype, not a diagnostic device. FSR values are raw ESP32 ADC readings, not calibrated pressure units. DS18B20 readings represent local probe temperatures. This system must not be used alone to make medical decisions.
+</p>
+
+</div>
+
+<script>
+/* STATE */
+let esp32Timer=null,esp32Connected=false,esp32FetchBusy=false,lastAIUpdateAt=0;
+let latest=null,previous=null;
+let liveHistory=[];
+let isolationForest=null;
+let aiLastTrainCount=0;
+let aiSeenCount=0;
+let randomForestModel=null, lstmModel=null, lstmBusy=false, lstmLastTrain=0;
+let activePatient=null;
+let operation=null;
+let comparisonEnabled=false; // Enable baseline-difference alerts only for patient measurements.
+let session=null,timer=null;
+let stabilizing=false;
+let elapsed=0;
+
+const names=[
+"P1 Heel Pressure",
+"P2 Forefoot Pressure",
+"T1 Foot Temperature",
+];
+
+const normalColors=[
+"#2385dc","#24a36a","#e04e55"
+];
+
+function database(){
+ return JSON.parse(localStorage.getItem("apexMedPatients")||"{}");
+}
+function saveDB(db){
+ localStorage.setItem("apexMedPatients",JSON.stringify(db));
+}
+
+/* PATIENT */
+function registerPatient(){
+ const id=document.getElementById("patientId").value.trim();
+ if(!id){alert("Enter Patient ID");return}
+
+ const db=database();
+ if(!db[id])db[id]={baseline:null,history:[]};
+
+ saveDB(db);
+ activePatient=id;
+ resetAIModel();
+ refreshPatient();
+
+ document.getElementById("patientStatus").textContent=
+ "Registered and selected patient: "+id;
+}
+function loadPatient(){
+ const id=document.getElementById("patientId").value.trim();
+ const db=database();
+
+ if(!id||!db[id]){
+  alert("Patient not found. Register first.");
+  return;
+ }
+
+ activePatient=id;
+ resetAIModel();
+ refreshPatient();
+}
+function refreshPatient(){
+ const db=database();
+ const p=db[activePatient];
+ if(!p)return;
+
+ document.getElementById("patientStatus").textContent=
+ "Active patient: "+activePatient;
+
+ if(p.baseline){
+  document.getElementById("baselineDisplay").innerHTML=
+   names.slice(0,3).map((n,i)=>n+": <strong>"+
+   (p.baseline[i]===null?"Not available":Number(p.baseline[i]).toFixed(i<2?0:2))+
+   "</strong> "+(i<2?"ADC":"°C")).join("<br>");
+ }else{
+  document.getElementById("baselineDisplay").textContent=
+   "No baseline exists. Select Create Baseline.";
+ }
+
+ renderHistory(p.history||[]);
+ drawCharts();
+}
+
+/* ESP32 WI-FI CONNECTION */
+function esp32BaseURL(){
+  const raw=document.getElementById("esp32IP").value.trim();
+  const ip=raw.replace("http://","").replace("https://","").split("/")[0];
+  return "http://"+ip;
+}
+async function connectESP32(){
+  if(esp32Timer)clearInterval(esp32Timer);
+  await fetchESP32Readings();
+  if(!latest){
+    document.getElementById("serialStatus").textContent="Could not connect. Check the ESP32 IP, Wi-Fi network and /readings endpoint.";
+    document.getElementById("serialStatus").className="status error";
+    return;
+  }
+  esp32Connected=true;
+  esp32Timer=setInterval(fetchESP32Readings,400);
+  document.getElementById("serialStatus").textContent="ESP32 connected. Dashboard polling every 0.4 seconds.";
+  document.getElementById("serialStatus").className="status good";
+}
+async function fetchESP32Readings(){
+  if(esp32FetchBusy)return;
+  esp32FetchBusy=true;
+  try{
+    const response=await fetch(esp32BaseURL()+"/readings",{cache:"no-store"});
+    if(!response.ok)throw new Error("HTTP "+response.status);
+    const d=await response.json();
+    const values=[
+      Number(d.heelPressure ?? d.pressure1 ?? d.heel),
+      Number(d.forefootPressure ?? d.pressure2 ?? d.forefoot),
+      Number(d.heelTemp ?? d.temperature1 ?? d.temp1)
+    ];
+    if(values.slice(0,3).some(v=>!Number.isFinite(v)) ||
+       values.slice(0,2).some(v=>v<0||v>4095) ||
+       values[2]<-50||values[2]>100){
+      throw new Error("Invalid sensor values received");
+    }
+    previous=latest?latest.slice():null;
+    latest=values;
+    displayReadings(values);
+    updateFoot(values);
+    renderFluctuations(values);
+    liveHistory.push(values.slice());
+    if(liveHistory.length>60)liveHistory.shift();
+    const now=Date.now();
+    if(comparisonEnabled && operation!=="baseline" && now-lastAIUpdateAt>=1000){updateAIModel(values);lastAIUpdateAt=now;}
+    drawLiveCharts();
+    if(session&&!stabilizing)values.forEach((v,i)=>session.samples[i].push(v));
+    if(!esp32Connected){
+      document.getElementById("serialStatus").textContent="ESP32 connected. Dashboard polling every 0.4 seconds.";
+      document.getElementById("serialStatus").className="status good";
+    }
+  }catch(e){
+    document.getElementById("serialStatus").textContent="ESP32 connection error: "+e.message;
+    document.getElementById("serialStatus").className="status error";
+    latest=null;
+  }finally{
+    esp32FetchBusy=false;
+  }
+}
+function disconnectESP32(){
+  if(esp32Timer)clearInterval(esp32Timer);
+  esp32Timer=null;
+  esp32Connected=false;
+  document.getElementById("serialStatus").textContent="ESP32 disconnected.";
+  document.getElementById("serialStatus").className="status";
+}
+
+/* EXPERIMENTAL MACHINE-LEARNING: ISOLATION FOREST
+   Unsupervised anomaly detection on recent live P1/P2/T1 samples.
+   This is not a clinical classifier and does not predict ulcers. */
+function resetAIModel(){
+ isolationForest=null;
+ if(lstmModel){lstmModel.dispose();lstmModel=null;}
+ lstmLastTrain=0;
+ aiLastTrainCount=0;
+ aiSeenCount=0;
+ liveHistory=[];
+ const status=document.getElementById("aiModelStatus");
+ if(status){status.className="status";status.textContent="AI model: waiting for live sensor samples (0/32 collected).";}
+ const score=document.getElementById("aiScore");
+ const result=document.getElementById("aiResult");
+ if(score)score.textContent="Not available yet";
+ if(result)result.textContent="Waiting for enough live readings.";
+}
+function averagePathCorrection(n){
+ if(n<=1)return 0;
+ let harmonic=0;
+ for(let i=1;i<n;i++)harmonic+=1/i;
+ return 2*harmonic-2*(n-1)/n;
+}
+function buildIsolationTree(rows,depth,maxDepth){
+ if(rows.length<=1||depth>=maxDepth)return {leaf:true,size:rows.length};
+ const feature=Math.floor(Math.random()*3);
+ const vals=rows.map(r=>r[feature]);
+ const min=Math.min(...vals),max=Math.max(...vals);
+ if(!Number.isFinite(min)||!Number.isFinite(max)||min===max)return {leaf:true,size:rows.length};
+ const split=min+Math.random()*(max-min);
+ const leftRows=[],rightRows=[];
+ for(const row of rows){(row[feature]<split?leftRows:rightRows).push(row);}
+ if(!leftRows.length||!rightRows.length)return {leaf:true,size:rows.length};
+ return {leaf:false,feature,split,left:buildIsolationTree(leftRows,depth+1,maxDepth),right:buildIsolationTree(rightRows,depth+1,maxDepth)};
+}
+function isolationPath(row,node,depth=0){
+ if(node.leaf)return depth+averagePathCorrection(node.size);
+ return isolationPath(row,row[node.feature]<node.split?node.left:node.right,depth+1);
+}
+function trainIsolationForest(rows){
+ const sampleSize=Math.min(32,rows.length);
+ const maxDepth=Math.ceil(Math.log2(sampleSize));
+ const trees=[];
+ for(let t=0;t<40;t++){
+  const shuffled=rows.slice();
+  for(let i=shuffled.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];}
+  trees.push(buildIsolationTree(shuffled.slice(0,sampleSize),0,maxDepth));
+ }
+ return {trees,sampleSize,trainedAt:rows.length};
+}
+function isolationAnomalyScore(row,model){
+ const c=averagePathCorrection(model.sampleSize);
+ if(!c)return 0;
+ const meanPath=model.trees.reduce((sum,tree)=>sum+isolationPath(row,tree),0)/model.trees.length;
+ return Math.pow(2,-meanPath/c);
+}
+function updateAIModel(current){
+ const status=document.getElementById("aiModelStatus");
+ const scoreEl=document.getElementById("aiScore");
+ const resultEl=document.getElementById("aiResult");
+ if(!status||!scoreEl||!resultEl)return;
+ const earlier=liveHistory.slice(0,-1).filter(row=>row.length===3&&row.every(Number.isFinite));
+ aiSeenCount++;
+ if(earlier.length<32){
+  status.className="status";
+  status.textContent="AI model: collecting live samples ("+earlier.length+"/32). Keep the ESP32 connected.";
+  scoreEl.textContent="Not available yet";
+  resultEl.textContent="The model needs 32 earlier readings before it can analyse a new reading.";
+  return;
+ }
+ if(!isolationForest||aiSeenCount-aiLastTrainCount>=20){
+  isolationForest=trainIsolationForest(earlier.slice(-60));
+  aiLastTrainCount=aiSeenCount;
+ }
+ const anomalyScore=isolationAnomalyScore(current,isolationForest);
+ const unusual=anomalyScore>=0.60;
+ status.className="status "+(unusual?"warning":"good");
+ status.textContent="Isolation Forest model trained in this session. Analysing live sensor patterns.";
+ scoreEl.textContent=(anomalyScore*100).toFixed(1)+"% (anomaly score)";
+ resultEl.textContent=unusual
+  ?"Unusual pattern compared with recent readings. Repeat the measurement and seek clinical review if the change persists."
+  :"Pattern is similar to the recent readings observed by this model.";
+ updateLSTMForecast(earlier);
+ updateRandomForestLive(current);
+}
+
+/* RANDOM FOREST: supervised classification from a user-supplied labelled CSV.
+   Expected headers: P1,P2,T1,label. Rows need trustworthy reviewed labels. */
+function parseCSVLine(line){return line.split(',').map(x=>x.trim().replace(/^"|"$/g,''));}
+function gini(rows){
+ const counts={}; rows.forEach(r=>counts[r.label]=(counts[r.label]||0)+1);
+ let impurity=1; Object.values(counts).forEach(n=>{const q=n/rows.length;impurity-=q*q;}); return impurity;
+}
+function buildRFNode(rows,depth,maxDepth){
+ const labels=[...new Set(rows.map(r=>r.label))];
+ if(labels.length===1||depth>=maxDepth||rows.length<4)return {leaf:true,label:labels.sort((a,b)=>rows.filter(r=>r.label===b).length-rows.filter(r=>r.label===a).length)[0]};
+ let best=null;
+ for(let f=0;f<3;f++){
+  const vals=[...new Set(rows.map(r=>r.x[f]))].sort((a,b)=>a-b);
+  if(vals.length<2)continue;
+  const candidates=[]; for(let i=1;i<vals.length;i++)candidates.push((vals[i-1]+vals[i])/2);
+  for(const threshold of candidates.slice(0,20)){
+   const left=rows.filter(r=>r.x[f]<=threshold),right=rows.filter(r=>r.x[f]>threshold);
+   if(!left.length||!right.length)continue;
+   const score=(left.length*gini(left)+right.length*gini(right))/rows.length;
+   if(!best||score<best.score)best={f,threshold,left,right,score};
+  }
+ }
+ if(!best)return {leaf:true,label:labels[0]};
+ return {leaf:false,f:best.f,threshold:best.threshold,left:buildRFNode(best.left,depth+1,maxDepth),right:buildRFNode(best.right,depth+1,maxDepth)};
+}
+function rfPredictTree(x,node){while(!node.leaf)node=x[node.f]<=node.threshold?node.left:node.right;return node.label;}
+function trainRandomForestFromCSV(){
+ const file=document.getElementById('rfCsv').files[0],status=document.getElementById('rfStatus'),out=document.getElementById('rfResult');
+ if(!file){status.className='status warning';status.textContent='Choose a labelled CSV file first.';return;}
+ const reader=new FileReader();
+ reader.onload=()=>{
+  try{
+   const lines=String(reader.result).trim().split(/\r?\n/).filter(Boolean),headers=parseCSVLine(lines.shift()).map(h=>h.toLowerCase());
+   const ix=[headers.indexOf('p1'),headers.indexOf('p2'),headers.indexOf('t1'),headers.indexOf('label')];
+   if(ix.some(i=>i<0))throw new Error('CSV must contain headers P1,P2,T1,label.');
+   const rows=lines.map(line=>{const c=parseCSVLine(line);return {x:ix.slice(0,3).map(i=>Number(c[i])),label:(c[ix[3]]||'').trim()};}).filter(r=>r.x.every(Number.isFinite)&&r.label);
+   const classes=[...new Set(rows.map(r=>r.label))];
+   if(rows.length<20||classes.length<2)throw new Error('Need at least 20 valid rows and at least 2 reviewed label classes.');
+   const trees=[]; for(let t=0;t<35;t++){const sample=[];for(let i=0;i<rows.length;i++)sample.push(rows[Math.floor(Math.random()*rows.length)]);trees.push(buildRFNode(sample,0,7));}
+   randomForestModel={trees,classes,trainedRows:rows.length};
+   status.className='status good';status.textContent='Random Forest trained from '+rows.length+' labelled rows ('+classes.join(', ')+').';
+   out.textContent='Model ready. It will classify new live sensor patterns using the labels in your file.';
+   if(latest)updateRandomForestLive(latest);
+  }catch(e){randomForestModel=null;status.className='status error';status.textContent=e.message;out.textContent='Model not trained.';}
+ };
+ reader.readAsText(file);
+}
+function updateRandomForestLive(current){
+ const out=document.getElementById('rfResult');if(!out)return;
+ if(!randomForestModel){out.textContent='Upload a reviewed labelled CSV to train this model.';return;}
+ const votes={};randomForestModel.trees.forEach(t=>{const label=rfPredictTree(current,t);votes[label]=(votes[label]||0)+1;});
+ const winner=Object.keys(votes).sort((a,b)=>votes[b]-votes[a])[0],confidence=votes[winner]/randomForestModel.trees.length;
+ out.textContent='Model output: '+winner+' (tree vote share '+(confidence*100).toFixed(1)+'%). This reflects the uploaded labels, not medical risk.';
+}
+
+/* LSTM: next-reading forecast trained on the recent unlabelled time series.
+   TensorFlow.js is loaded from a CDN; this is forecasting, not diagnosis. */
+async function updateLSTMForecast(rows){
+ const status=document.getElementById('lstmStatus'),out=document.getElementById('lstmResult');if(!status||!out)return;
+ if(!window.tf){status.className='status warning';status.textContent='TensorFlow.js unavailable. Check internet access and reload dashboard.';return;}
+ if(rows.length<40){status.className='status';status.textContent='Collecting sequence samples ('+rows.length+'/40).';return;}
+ if(lstmBusy|| (lstmModel && aiSeenCount-lstmLastTrain<30))return;
+ lstmBusy=true;
+ try{
+  const seq=rows.slice(-100),mins=[0,1,2].map(j=>Math.min(...seq.map(r=>r[j]))),maxs=[0,1,2].map(j=>Math.max(...seq.map(r=>r[j])));
+  const norm=seq.map(r=>r.map((v,j)=>(v-mins[j])/Math.max(1e-6,maxs[j]-mins[j])));
+  const win=8,xs=[],ys=[];for(let i=0;i+win<norm.length;i++){xs.push(norm.slice(i,i+win));ys.push(norm[i+win]);}
+  if(xs.length<20)return;
+  if(lstmModel)lstmModel.dispose();
+  lstmModel=tf.sequential();lstmModel.add(tf.layers.lstm({units:12,inputShape:[win,3]}));lstmModel.add(tf.layers.dense({units:3}));
+  lstmModel.compile({optimizer:tf.train.adam(0.01),loss:'meanSquaredError'});
+  const xt=tf.tensor3d(xs),yt=tf.tensor2d(ys);
+  await lstmModel.fit(xt,yt,{epochs:8,batchSize:8,verbose:0});xt.dispose();yt.dispose();
+  const input=tf.tensor3d([norm.slice(-win)]),pred=lstmModel.predict(input),arr=await pred.array();input.dispose();pred.dispose();
+  const forecast=arr[0].map((v,j)=>mins[j]+v*(maxs[j]-mins[j]));
+  out.textContent='Next-reading estimate — P1: '+forecast[0].toFixed(0)+' ADC, P2: '+forecast[1].toFixed(0)+' ADC, T1: '+forecast[2].toFixed(2)+' °C. Compare with the next actual reading; forecast error is not a clinical indicator.';
+  status.className='status good';status.textContent='LSTM sequence model trained in this browser session.';lstmLastTrain=aiSeenCount;
+ }catch(e){status.className='status error';status.textContent='LSTM training failed: '+e.message;}
+ finally{lstmBusy=false;}
+}
+
+/* READINGS */
+function displayReadings(v){
+ ["p1","p2","t1"].forEach((id,i)=>{
+  document.getElementById(id).textContent=v[i].toFixed(i<2?0:2);
+ });
+}
+
+/* FOOT BLINKING */
+function updateFoot(v){
+ const db=database();
+ const baseline=activePatient&&db[activePatient]
+  ?db[activePatient].baseline:null;
+
+ const pFluct=Number(document.getElementById("pressureFluctuation").value)||30;
+ const tFluct=Number(document.getElementById("temperatureFluctuation").value)||0.3;
+ const pAlert=Number(document.getElementById("pressureThreshold").value)||25;
+ const tAlert=Number(document.getElementById("temperatureThreshold").value)||2;
+
+ const ids=["regionP1","regionP2","regionT1"];
+
+ v.forEach((value,i)=>{
+  const el=document.getElementById(ids[i]);
+  if(!el)return;
+  if(value===null){el.style.display="none";return;} else {el.style.display="";}
+
+  // Do not show any blinking/change indicator during baseline creation or idle live viewing.
+  // Indicators are enabled only for the explicit Measure Patient workflow.
+  let fluct=false,alert=false;
+  const measurementView = comparisonEnabled && operation!=="baseline";
+
+  if(measurementView && previous){
+   const change=Math.abs(value-previous[i]);
+   fluct=i<2?change>=pFluct:change>=tFluct;
+  }
+
+  if(measurementView && baseline){
+   if(i<2){
+    const b=Number(baseline[i]);
+    alert=b>0&&Math.abs(value-b)/b*100>=pAlert;
+   }else{
+    alert=Math.abs(value-Number(baseline[i]))>=tAlert;
+   }
+  }
+
+  el.setAttribute("fill",alert?"#ff0000":normalColors[i]);
+  el.classList.remove("blinking");
+
+  if(fluct||alert)el.classList.add("blinking");
+ });
+}
+
+/* EXPLICIT OPERATION */
+function startOperation(mode){
+ if(!activePatient){
+  alert("Register or load a patient first.");
+  return;
+ }
+ if(!latest){
+  alert("Connect Arduino and wait for live sensor readings.");
+  return;
+ }
+ if(session){
+  alert("An operation is already running.");
+  return;
+ }
+
+ const db=database();
+ const patient=db[activePatient];
+
+ if(mode==="measure"&&!patient.baseline){
+  alert("This patient has no saved baseline. Select Create Baseline first.");
+  return;
+ }
+
+ if(mode==="baseline"){
+  const ok=confirm(
+   patient.baseline
+   ?"This will replace the existing baseline for this patient. Continue?"
+   :"Create a new baseline using the current patient's readings?"
+  );
+  if(!ok)return;
+ }
+
+ operation=mode;
+ comparisonEnabled=(mode==="measure");
+ if(mode==="measure"){
+  document.getElementById("fluctuationBody").innerHTML='<tr><td colspan="4">Patient measurement active — comparing live readings with the saved baseline.</td></tr>';
+ }
+ if(mode==="baseline"){
+  document.getElementById("fluctuationBody").innerHTML='<tr><td colspan="4">Baseline capture only — no change alerts are displayed.</td></tr>';
+  document.getElementById("comparisonBody").innerHTML='<tr><td colspan="5">Baseline capture in progress. Complete a patient measurement to view changes.</td></tr>';
+  document.getElementById("comparisonSummary").textContent="Baseline creation records usual readings only. No risk or change assessment is performed.";
+ }
+ session={samples:[[],[],[]]};
+ elapsed=0;
+ stabilizing=true;
+
+ document.getElementById("baselineBtn").disabled=true;
+ document.getElementById("measureBtn").disabled=true;
+ document.getElementById("stopBtn").disabled=false;
+
+ document.getElementById("operationStatus").className="status warning";
+ document.getElementById("operationStatus").textContent=
+  mode==="baseline"
+  ?"CREATE BASELINE MODE: Sensor stabilization started."
+  :"PATIENT MEASUREMENT MODE: Existing baseline loaded. Stabilization started.";
+
+ document.getElementById("timerDisplay").textContent=
+ "Stabilizing: 3 seconds remaining.";
+
+ document.getElementById("progressBar").style.width="0%";
+
+ timer=setInterval(()=>{
+  elapsed++;
+
+  document.getElementById("progressBar").style.width=
+   (elapsed/15*100)+"%";
+
+  if(elapsed<3){
+   document.getElementById("timerDisplay").textContent=
+    "Stabilizing: "+(3-elapsed)+" seconds remaining.";
+  }
+
+  if(elapsed===3){
+   stabilizing=false;
+   document.getElementById("operationStatus").textContent=
+    mode==="baseline"
+    ?"CREATE BASELINE MODE: Recording three separate sensor readings."
+    :"PATIENT MEASUREMENT MODE: Recording and comparing with saved baseline.";
+
+   document.getElementById("timerDisplay").textContent=
+    "Recording: 12 seconds remaining.";
+  }
+
+  if(elapsed>3&&elapsed<15){
+   document.getElementById("timerDisplay").textContent=
+    "Recording: "+(15-elapsed)+" seconds remaining.";
+  }
+
+  if(elapsed>=15){
+   clearInterval(timer);
+   timer=null;
+   finishOperation();
+  }
+ },1000);
+}
+
+function stopOperation(){
+ if(timer)clearInterval(timer);
+ timer=null;
+ session=null;
+ operation=null;
+ stabilizing=false;
+
+ document.getElementById("baselineBtn").disabled=false;
+ document.getElementById("measureBtn").disabled=false;
+ document.getElementById("stopBtn").disabled=true;
+
+ document.getElementById("progressBar").style.width="0%";
+ document.getElementById("operationStatus").className="status warning";
+ document.getElementById("operationStatus").textContent=
+ "Operation stopped. No baseline was changed.";
+ document.getElementById("timerDisplay").textContent=
+ "Measurement timer: Stopped.";
+}
+
+function average(a){
+ return a.reduce((s,v)=>s+v,0)/a.length;
+}
+
+function finishOperation(){
+ document.getElementById("baselineBtn").disabled=false;
+ document.getElementById("measureBtn").disabled=false;
+ document.getElementById("stopBtn").disabled=true;
+
+ if(!session)return;
+
+ const result=session.samples.map(a=>a.length?average(a):null);
+
+ if(result.slice(0,3).some(v=>v===null||!Number.isFinite(v))){
+  document.getElementById("operationStatus").className="status error";
+  document.getElementById("operationStatus").textContent=
+   "Not enough valid sensor readings. Check the Arduino connection and repeat.";
+  document.getElementById("timerDisplay").textContent="Operation incomplete.";
+  session=null;
+  operation=null;
+  return;
+ }
+
+ const db=database();
+ const p=db[activePatient];
+ const date=new Date().toLocaleString();
+
+ if(operation==="baseline"){
+  comparisonEnabled=false;
+  // Only this operation can create or replace the baseline.
+  p.baseline=result.slice();
+
+  p.history=p.history||[];
+  p.history.push({
+   date,
+   operation:"Baseline Created",
+   values:result
+  });
+
+  document.getElementById("operationStatus").className="status good";
+  document.getElementById("operationStatus").textContent=
+   "BASELINE CREATED SUCCESSFULLY! Three individual sensor baselines saved for "+activePatient+".";
+  document.getElementById("comparisonBody").innerHTML='<tr><td colspan="5">Baseline saved. Start Measure Patient to compare new readings.</td></tr>';
+  document.getElementById("comparisonSummary").textContent="Baseline saved successfully. No risk/change assessment is made from baseline readings.";
+ }else{
+  comparisonEnabled=true;
+  // Measure operation never overwrites baseline.
+  p.history=p.history||[];
+  p.history.push({
+   date,
+   operation:"Patient Measurement",
+   values:result
+  });
+
+  document.getElementById("operationStatus").className="status good";
+  document.getElementById("operationStatus").textContent=
+   "MEASUREMENT COMPLETED! All three sensor readings compared with the patient's saved baseline. Baseline unchanged.";
+ }
+
+ saveDB(db);
+
+ if(operation==="measure"){
+  renderComparison(result,p.baseline);
+ }else{
+  document.getElementById("comparisonBody").innerHTML=
+   '<tr><td colspan="5">Baseline created. Perform a patient measurement for comparison.</td></tr>';
+ }
+
+ session=null;
+ operation=null;
+ stabilizing=false;
+
+ document.getElementById("timerDisplay").textContent=
+ "Operation completed successfully.";
+
+ refreshPatient();
+ updateFoot(result);
+}
+
+/* COMPARISON */
+function renderComparison(current,baseline){
+ const body=document.getElementById("comparisonBody");
+ const summary=document.getElementById("comparisonSummary");
+ body.innerHTML="";
+ summary.innerHTML="";
+ const pLimit=Number(document.getElementById("pressureThreshold").value)||25;
+ const tLimit=Number(document.getElementById("temperatureThreshold").value)||2;
+ const labels=["Heel pressure","Forefoot pressure","Foot temperature"];
+ current.slice(0,3).forEach((v,i)=>{
+  const b=Number(baseline[i]);
+  const unit=i<2?" points":" °C";
+  const row=document.createElement("tr");
+  if(!Number.isFinite(v)||!Number.isFinite(b)){
+   [labels[i],"Not available","Not available","—","Reading unavailable"].forEach(t=>{const td=document.createElement("td");td.textContent=t;row.appendChild(td)});
+   body.appendChild(row); return;
+  }
+  const diff=v-b;
+  const exceeded=i<2?(b!==0 && Math.abs(diff)/Math.abs(b)*100>=pLimit):Math.abs(diff)>=tLimit;
+  const direction=Math.abs(diff)<(i<2?1:0.05)?"about the same":(diff>0?"higher":"lower");
+  const amount=i<2?(Math.abs(diff).toFixed(0)+" sensor points") : Math.abs(diff).toFixed(2)+" °C";
+  const meaning=direction==="about the same"?"Stable – almost the same as your usual reading":(exceeded?"Clear difference – please repeat the measurement":"Small difference – keep monitoring");
+  const difference=i<2?((diff>0?"+":"")+diff.toFixed(0)+" sensor points") : ((diff>0?"+":"")+diff.toFixed(2)+" °C");
+  [labels[i],b.toFixed(i<2?0:2)+unit,v.toFixed(i<2?0:2)+unit,difference,meaning].forEach(t=>{const td=document.createElement("td");td.textContent=t;row.appendChild(td)});
+  body.appendChild(row);
+
+  const card=document.createElement("div");
+  card.className="comparison-item";
+  const title=document.createElement("strong"); title.textContent=labels[i];
+  const detail=document.createElement("div");
+  if(i<2){
+   detail.textContent="Your usual sensor score: "+b.toFixed(0)+". Reading now: "+v.toFixed(0)+". This is "+(direction==="about the same"?"almost the same":""+Math.abs(diff).toFixed(0)+" sensor points "+direction)+" than your usual reading.";
+  }else{
+   detail.textContent="Your usual temperature: "+b.toFixed(2)+" °C. Temperature now: "+v.toFixed(2)+" °C. This is "+(direction==="about the same"?"almost the same":""+Math.abs(diff).toFixed(2)+" °C "+direction)+" than your usual reading.";
+  }
+  const status=document.createElement("div"); status.className="meaning"; status.textContent=meaning;
+  card.appendChild(title);card.appendChild(detail);card.appendChild(status);summary.appendChild(card);
+ });
+}
+
+/* HISTORY */
+function renderHistory(history){
+ const body=document.getElementById("historyBody");
+ body.innerHTML="";
+
+ if(!history.length){
+  body.innerHTML='<tr><td colspan="5">No history available.</td></tr>';
+  return;
+ }
+
+ history.slice().reverse().forEach(item=>{
+  const row=document.createElement("tr");
+
+  [
+   item.date,
+   item.operation||"Measurement",
+   ...item.values.slice(0,3).map((v,i)=>v===null?"N/A":Number(v).toFixed(i<2?0:2))
+  ].forEach(value=>{
+   const td=document.createElement("td");
+   td.textContent=value;
+   row.appendChild(td);
+  });
+
+  body.appendChild(row);
+ });
+}
+
+/* GRAPHS: LIVE SENSOR VALUES, UPDATED EVERY SECOND */
+function drawCharts(){ drawLiveCharts(); }
+window.addEventListener("resize",()=>drawLiveCharts());
+function drawLiveCharts(){
+ const rows=liveHistory;
+ drawChart("pressureChart",rows.map(v=>v.slice(0,2)),["P1 Heel","P2 Forefoot"]);
+ drawChart("temperatureChart",rows.map(v=>[v[2]]),["T1 DS18B20"]);
+}
+function drawChart(id,rows,labels){
+ const canvas=document.getElementById(id);
+ // Match the drawing buffer to the rendered width so charts stay sharp on phones.
+ const cssWidth=Math.max(280,Math.floor(canvas.getBoundingClientRect().width||canvas.clientWidth||320));
+ const cssHeight=190;
+ if(canvas.width!==cssWidth*2 || canvas.height!==cssHeight*2){canvas.width=cssWidth*2;canvas.height=cssHeight*2;}
+ const ctx=canvas.getContext("2d");
+ ctx.setTransform(2,0,0,2,0,0);
+ const w=cssWidth,h=cssHeight;
+ ctx.clearRect(0,0,w,h);ctx.font="12px Arial";ctx.fillStyle="#52657b";
+ ctx.fillText("Live readings – latest 60 samples",15,18);
+ const left=58,right=18,top=38,bottom=28;
+ const all=rows.flat().filter(v=>Number.isFinite(v));
+ if(!all.length){ctx.fillText("Waiting for live sensor readings...",15,125);return;}
+ let min=Math.min(...all),max=Math.max(...all);if(min===max){min-=1;max+=1;}
+ const colors=id==="pressureChart"?["#2385dc","#24a36a"]:["#e04e55"];
+ ctx.strokeStyle="#e1e7ee";
+ for(let j=0;j<5;j++){const y=top+(h-top-bottom)*j/4;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(w-right,y);ctx.stroke();}
+ labels.forEach((label,series)=>{
+  ctx.strokeStyle=colors[series];ctx.fillStyle=colors[series];ctx.fillText(label,15,42+series*16);
+  ctx.beginPath();let started=false;
+  rows.forEach((row,i)=>{
+   const val=row[series];if(!Number.isFinite(val)){started=false;return;}
+   const x=rows.length===1?left+5:left+(w-left-right)*i/(rows.length-1);
+   const y=h-bottom-(val-min)/(max-min)*(h-top-bottom);
+   if(!started){ctx.moveTo(x,y);started=true;}else ctx.lineTo(x,y);
+  });ctx.stroke();
+ });
+ ctx.fillStyle="#52657b";ctx.fillText("Samples: "+rows.length,w-105,18);
+}
+
+function renderFluctuations(values){
+ const body=document.getElementById("fluctuationBody");
+ if(!comparisonEnabled){
+  body.innerHTML='<tr><td colspan="3">No alerts during baseline creation. Change indicators will be displayed only when Measure Patient is selected.</td></tr>';
+  return;
+ }
+ const db=database(),base=activePatient&&db[activePatient]?db[activePatient].baseline:null;
+ const labels=["P1 Heel pressure","P2 Forefoot pressure","T1 Foot temperature"];
+ const pRed=Number(document.getElementById("pressureThreshold").value)||25;
+ const tRed=Number(document.getElementById("temperatureThreshold").value)||2;
+ body.innerHTML="";
+ for(let i=0;i<3;i++){
+  const v=values[i],b=base?Number(base[i]):null;
+  const baselineChange=Number.isFinite(b)?v-b:null;
+  let status="Baseline unavailable",tone="neutral";
+  if(Number.isFinite(v)&&Number.isFinite(b)){
+   if(i<2 && b<=0){
+    status="Invalid baseline — recreate baseline";
+   }else{
+    const magnitude=i<2?(Math.abs(baselineChange)/Math.abs(b))*100:Math.abs(baselineChange);
+    const redLimit=i<2?pRed:tRed;
+    const orangeLimit=redLimit*0.5;
+    if(magnitude>=redLimit){status="RED — Significant change; repeat and seek clinical assessment if persistent";tone="red";}
+    else if(magnitude>=orangeLimit){status="ORANGE — Change detected; repeat measurement";tone="orange";}
+    else{status="GREEN — Stable against saved baseline";tone="green";}
+   }
+  }
+  const row=document.createElement("tr");
+  const cells=[
+   labels[i],
+   baselineChange===null?"No baseline loaded":((baselineChange>0?"+":"")+baselineChange.toFixed(i<2?0:2)+(i<2?" ADC":" °C"))
+  ];
+  cells.forEach(t=>{const td=document.createElement("td");td.textContent=t;row.appendChild(td)});
+  const statusCell=document.createElement("td");
+  const badge=document.createElement("span");
+  badge.className="alert-"+tone;badge.textContent=status;
+  statusCell.appendChild(badge);row.appendChild(statusCell);
+  body.appendChild(row);
+ }
+}
+
+/* EXPORT */
+function downloadFile(content,name,type){
+ const blob=new Blob([content],{type});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;
+ a.download=name;
+ a.click();
+ URL.revokeObjectURL(url);
+}
+
+function exportCSV(){
+ const db=database();
+ if(!activePatient||!db[activePatient]){
+  alert("Load a patient first.");
+  return;
+ }
+
+ let csv="Date,Operation,HeelPressure,ForefootPressure,Temperature\n";
+
+ db[activePatient].history.forEach(h=>{
+  csv+='"'+h.date+'","'+(h.operation||"Measurement")+'",'+h.values.slice(0,3).join(",")+"\n";
+ });
+
+ downloadFile(csv,activePatient+"_APEX_MED.csv","text/csv");
+}
+
+function exportBackup(){
+ downloadFile(
+  JSON.stringify(database(),null,2),
+  "APEX_MED_backup.json",
+  "application/json"
+ );
+}
+
+function importBackup(event){
+ const file=event.target.files[0];
+ if(!file)return;
+
+ const fr=new FileReader();
+
+ fr.onload=()=>{
+  try{
+   const data=JSON.parse(fr.result);
+   if(!data||typeof data!=="object"||Array.isArray(data))throw Error();
+   saveDB(data);
+   alert("Backup imported. Load the patient to view records.");
+  }catch(e){
+   alert("Invalid backup file.");
+  }
+ };
+
+ fr.readAsText(file);
+}
+
+/* DISCONNECT */
+async function disconnectArduino(){
+ keepReading=false;
+
+ try{
+  if(reader)await reader.cancel();
+  if(port)await port.close();
+ }catch(e){}
+
+ port=null;
+ reader=null;
+
+ document.getElementById("serialStatus").textContent="Arduino disconnected.";
+ document.getElementById("serialStatus").className="status";
+}
+</script>
+
+</body>
+</html>
