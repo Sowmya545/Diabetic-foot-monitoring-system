@@ -1,0 +1,131 @@
+
+#include <WiFi.h>
+#include <WebServer.h>
+#include <OneWire.h>
+#include <DallasTemperature.h>
+
+// -------- ANDROID HOTSPOT DETAILS --------
+const char* ssid = "VVCE_Sports Complex";
+const char* password = "Vvce_9271";
+
+// -------- SENSOR CONNECTIONS --------
+#define HEEL_FSR 34
+#define FOREFOOT_FSR 35
+#define TEMP_PIN 4
+
+// -------- TEMPERATURE SENSOR --------
+OneWire oneWire(TEMP_PIN);
+DallasTemperature tempSensor(&oneWire);
+
+// -------- WEB SERVER --------
+WebServer server(80);
+
+// -------- SENSOR READING FUNCTION --------
+void handleReadings() {
+
+  int heelPressure = analogRead(HEEL_FSR);
+  int forefootPressure = analogRead(FOREFOOT_FSR);
+
+  tempSensor.requestTemperatures();
+
+  float temperature = tempSensor.getTempCByIndex(0);
+
+  String tempValue;
+
+  if (temperature == DEVICE_DISCONNECTED_C ||
+      temperature < -55 || temperature > 125) {
+    tempValue = "null";
+  } else {
+    tempValue = String(temperature, 2);
+  }
+
+  String json = "{";
+
+  json += "\"heelPressure\":" + String(heelPressure) + ",";
+  json += "\"forefootPressure\":" + String(forefootPressure) + ",";
+  json += "\"heelTemp\":" + tempValue + ",";
+  json += "\"forefootTemp\":null";
+
+  json += "}";
+
+  server.sendHeader("Access-Control-Allow-Origin", "*");
+  server.sendHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
+  server.sendHeader("Cache-Control", "no-store");
+
+  server.send(200, "application/json", json);
+
+  Serial.println("----- APEX MED READINGS -----");
+  Serial.println(json);
+}
+
+// -------- SETUP --------
+void setup() {
+
+  Serial.begin(115200);
+
+  analogReadResolution(12);
+
+  tempSensor.begin();
+  tempSensor.setWaitForConversion(true);
+
+  Serial.println();
+  Serial.println("================================");
+  Serial.println("       APEX MED SYSTEM");
+  Serial.println("================================");
+
+  // Connect to Android hotspot
+  WiFi.mode(WIFI_STA);
+  WiFi.setSleep(false);
+  WiFi.begin(ssid, password);
+
+  Serial.println("Connecting to mobile hotspot...");
+
+  int attempts = 0;
+
+  while (WiFi.status() != WL_CONNECTED && attempts < 40) {
+    delay(500);
+    Serial.print(".");
+    attempts++;
+  }
+
+  Serial.println();
+
+  if (WiFi.status() == WL_CONNECTED) {
+
+    Serial.println("WiFi Connected!");
+
+    Serial.print("ESP32 IP Address: ");
+    Serial.println(WiFi.localIP());
+
+    // Dashboard readings endpoint
+    server.on("/readings", HTTP_GET, handleReadings);
+
+    // Server test page
+    server.on("/", HTTP_GET, []() {
+      server.send(200, "text/plain",
+                  "APEX MED ESP32 SERVER RUNNING!");
+    });
+
+    server.begin();
+
+    Serial.println("Web Server Started!");
+    Serial.println("APEX MED READY!");
+
+  } else {
+
+    Serial.println("WiFi Connection Failed!");
+
+    Serial.print("WiFi status: ");
+    Serial.println(WiFi.status());
+
+  }
+}
+
+// -------- MAIN LOOP --------
+void loop() {
+
+  if (WiFi.status() == WL_CONNECTED) {
+    server.handleClient();
+  }
+
+}
